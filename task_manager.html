@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楽々タスク管理</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="タスク管理">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            margin-top: 40px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .task-input-wrapper {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        #taskInput, #shoppingInput {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 16px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        #taskInput:focus, #shoppingInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .deadline-input {
+            padding: 15px 20px;
+            border: 3px solid #ffa502;
+            border-radius: 50px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+            cursor: pointer;
+            min-width: 160px;
+            background: #fff9e6;
+            font-weight: bold;
+            color: #ff6b00;
+        }
+
+        .deadline-input:focus {
+            border-color: #ff6b00;
+            box-shadow: 0 0 0 3px rgba(255, 165, 2, 0.2);
+            background: white;
+        }
+
+        .deadline-input::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #addBtn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #addBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        #addBtn:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+            border-left: 4px solid transparent;
+        }
+
+        .task-item.urgent {
+            border-left-color: #ff4757;
+            border-left-width: 6px;
+            background: #fff5f5;
+            box-shadow: 0 2px 8px rgba(255, 71, 87, 0.3);
+        }
+
+        .task-item.due-soon {
+            border-left-color: #ffa502;
+            border-left-width: 6px;
+            background: #fffbf0;
+            box-shadow: 0 2px 8px rgba(255, 165, 2, 0.3);
+        }
+
+        .task-item.overdue {
+            border-left-color: #d63031;
+            border-left-width: 6px;
+            background: #ffe6e6;
+            box-shadow: 0 2px 8px rgba(214, 48, 49, 0.4);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .task-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            margin-right: 15px;
+            cursor: pointer;
+            accent-color: #667eea;
+            flex-shrink: 0;
+        }
+
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+            user-select: none;
+            word-wrap: break-word;
+        }
+
+        .task-deadline {
+            font-size: 15px;
+            color: #666;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            display: inline-flex;
+        }
+
+        .task-deadline.urgent {
+            color: white;
+            background: #ff4757;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        .task-deadline.due-soon {
+            color: white;
+            background: #ffa502;
+            font-weight: bold;
+        }
+
+        .task-deadline.overdue {
+            color: white;
+            background: #d63031;
+            font-weight: bold;
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        .task-edit {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        .delete-btn {
+            padding: 8px 16px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            background: #ff3838;
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state-text {
+            font-size: 20px;
+        }
+
+        .clear-all {
+            width: 100%;
+            padding: 15px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .clear-all:hover {
+            background: #ff3838;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        .tips {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .tips h3 {
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+
+        .tips ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .tips li {
+            padding: 5px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .tips li:before {
+            content: "💡";
+            position: absolute;
+            left: 0;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .install-prompt {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .install-prompt h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .install-prompt p {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .install-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+        }
+
+        .install-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .close-btn {
+            padding: 12px 24px;
+            background: #e0e0e0;
+            color: #666;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: #d0d0d0;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 36px;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .stats {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .input-container {
+                flex-direction: column;
+            }
+
+            .task-input-wrapper, .deadline-input {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 楽々タスク管理</h1>
+            <p>めんどくさがり専用、超シンプルな管理アプリ</p>
+        </div>
+
+        <div class="install-prompt" id="installPrompt">
+            <h3>📱 アプリとしてインストールできます！</h3>
+            <p>ホーム画面に追加して、いつでも簡単にアクセス</p>
+            <button class="install-btn" onclick="installApp()">インストール</button>
+            <button class="close-btn" onclick="closeInstallPrompt()">後で</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('tasks')">📌 やることリスト</button>
+            <button class="tab" onclick="switchTab('shopping')">🛒 買い物リスト</button>
+        </div>
+
+        <!-- タスクタブ -->
+        <div id="tasks-content" class="tab-content active">
+            <div class="card">
+                <div class="input-container">
+                    <div class="task-input-wrapper">
+                        <input 
+                            type="text" 
+                            id="taskInput" 
+                            placeholder="やることを入力してEnter"
+                            onkeypress="handleEnter(event, 'tasks')"
+                        >
+                    </div>
+                    <input 
+                        type="date" 
+                        id="taskDeadline" 
+                        class="deadline-input"
+                        placeholder="締切（任意）"
+                    >
+                    <button id="addBtn" onclick="addTask('tasks')">追加</button>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-number" id="tasks-total">0</div>
+                        <div class="stat-label">全部</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="tasks-active">0</div>
+                        <div class="stat-label">残ってる</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="tasks-completed">0</div>
+                        <div class="stat-label">終わった</div>
+                    </div>
+                </div>
+
+                <ul id="taskList" class="task-list"></ul>
+
+                <button class="clear-all" onclick="clearCompleted('tasks')" id="tasks-clear-btn" style="display: none;">
+                    ✨ 終わったやつを全部消す
+                </button>
+            </div>
+        </div>
+
+        <!-- 買い物タブ -->
+        <div id="shopping-content" class="tab-content">
+            <div class="card">
+                <div class="input-container">
+                    <div class="task-input-wrapper">
+                        <input 
+                            type="text" 
+                            id="shoppingInput" 
+                            placeholder="買うものを入力してEnter"
+                            onkeypress="handleEnter(event, 'shopping')"
+                        >
+                    </div>
+                    <button id="addBtn" onclick="addTask('shopping')">追加</button>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-number" id="shopping-total">0</div>
+                        <div class="stat-label">全部</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="shopping-active">0</div>
+                        <div class="stat-label">買ってない</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="shopping-completed">0</div>
+                        <div class="stat-label">買った</div>
+                    </div>
+                </div>
+
+                <ul id="shoppingList" class="task-list"></ul>
+
+                <button class="clear-all" onclick="clearCompleted('shopping')" id="shopping-clear-btn" style="display: none;">
+                    ✨ 買ったやつを全部消す
+                </button>
+            </div>
+        </div>
+
+        <div class="tips">
+            <h3>💡 使い方（超簡単）</h3>
+            <ul>
+                <li>Enterキーでサクッと追加</li>
+                <li>テキストをダブルクリックで編集</li>
+                <li>締切は任意で設定できる（めんどくさかったら無視でOK！）</li>
+                <li>チェックで完了/未完了を切り替え</li>
+                <li>自動保存されるから安心！</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'tasks';
+        let deferredPrompt;
+
+        // Service Worker登録
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(reg => console.log('Service Worker登録成功'))
+                    .catch(err => console.log('Service Worker登録失敗', err));
+            });
+        }
+
+        // ローカルストレージから読み込み
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let shopping = JSON.parse(localStorage.getItem('shopping')) || [];
+
+        // 初期化
+        renderTasks('tasks');
+        renderTasks('shopping');
+
+        // PWAインストールプロンプト
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installPrompt').style.display = 'block';
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    deferredPrompt = null;
+                    document.getElementById('installPrompt').style.display = 'none';
+                });
+            }
+        }
+
+        function closeInstallPrompt() {
+            document.getElementById('installPrompt').style.display = 'none';
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // タブのアクティブ状態を切り替え
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // コンテンツの表示を切り替え
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(tab + '-content').classList.add('active');
+        }
+
+        function handleEnter(event, category) {
+            if (event.key === 'Enter') {
+                addTask(category);
+            }
+        }
+
+        function addTask(category) {
+            const inputId = category === 'tasks' ? 'taskInput' : 'shoppingInput';
+            const input = document.getElementById(inputId);
+            const text = input.value.trim();
+
+            if (text === '') return;
+
+            const task = {
+                id: Date.now(),
+                text: text,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            // タスクの場合のみ締切を追加
+            if (category === 'tasks') {
+                const deadlineInput = document.getElementById('taskDeadline');
+                if (deadlineInput.value) {
+                    task.deadline = deadlineInput.value;
+                }
+                deadlineInput.value = '';
+            }
+
+            if (category === 'tasks') {
+                tasks.unshift(task);
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+            } else {
+                shopping.unshift(task);
+                localStorage.setItem('shopping', JSON.stringify(shopping));
+            }
+
+            input.value = '';
+            renderTasks(category);
+        }
+
+        function toggleTask(id, category) {
+            const list = category === 'tasks' ? tasks : shopping;
+            const task = list.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                localStorage.setItem(category, JSON.stringify(list));
+                renderTasks(category);
+            }
+        }
+
+        function deleteTask(id, category) {
+            if (category === 'tasks') {
+                tasks = tasks.filter(t => t.id !== id);
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+            } else {
+                shopping = shopping.filter(t => t.id !== id);
+                localStorage.setItem('shopping', JSON.stringify(shopping));
+            }
+            renderTasks(category);
+        }
+
+        function editTask(id, category) {
+            const list = category === 'tasks' ? tasks : shopping;
+            const task = list.find(t => t.id === id);
+            if (!task) return;
+
+            const li = document.querySelector(`[data-id="${id}"]`);
+            const textSpan = li.querySelector('.task-text');
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'task-edit';
+            input.value = task.text;
+            
+            textSpan.replaceWith(input);
+            input.focus();
+            input.select();
+
+            const saveEdit = () => {
+                const newText = input.value.trim();
+                if (newText !== '') {
+                    task.text = newText;
+                    localStorage.setItem(category, JSON.stringify(list));
+                }
+                renderTasks(category);
+            };
+
+            input.addEventListener('blur', saveEdit);
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') saveEdit();
+            });
+        }
+
+        function clearCompleted(category) {
+            if (!confirm('完了したタスクを全部消しますか？')) return;
+
+            if (category === 'tasks') {
+                tasks = tasks.filter(t => !t.completed);
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+            } else {
+                shopping = shopping.filter(t => !t.completed);
+                localStorage.setItem('shopping', JSON.stringify(shopping));
+            }
+            renderTasks(category);
+        }
+
+        function getDeadlineStatus(deadline) {
+            if (!deadline) return null;
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const deadlineDate = new Date(deadline);
+            deadlineDate.setHours(0, 0, 0, 0);
+            
+            const diffTime = deadlineDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 0) return 'overdue';
+            if (diffDays === 0) return 'urgent';
+            if (diffDays <= 3) return 'due-soon';
+            return 'normal';
+        }
+
+        function formatDeadline(deadline) {
+            if (!deadline) return '';
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const deadlineDate = new Date(deadline);
+            deadlineDate.setHours(0, 0, 0, 0);
+            
+            const diffTime = deadlineDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            const dateStr = deadlineDate.toLocaleDateString('ja-JP', { month: 'short', day: 'numeric' });
+            
+            if (diffDays < 0) return `⚠️ 期限切れ (${dateStr})`;
+            if (diffDays === 0) return `🔥 今日まで！ (${dateStr})`;
+            if (diffDays === 1) return `⏰ 明日まで (${dateStr})`;
+            if (diffDays <= 3) return `📅 あと${diffDays}日 (${dateStr})`;
+            return `📅 ${dateStr}`;
+        }
+
+        function renderTasks(category) {
+            const list = category === 'tasks' ? tasks : shopping;
+            const listElement = document.getElementById(category === 'tasks' ? 'taskList' : 'shoppingList');
+            
+            // タスクの場合は締切順にソート
+            let sortedList = [...list];
+            if (category === 'tasks') {
+                sortedList.sort((a, b) => {
+                    // 完了済みは後ろに
+                    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                    
+                    // 締切なしは後ろに
+                    if (!a.deadline && !b.deadline) return 0;
+                    if (!a.deadline) return 1;
+                    if (!b.deadline) return -1;
+                    
+                    // 締切が近い順
+                    return new Date(a.deadline) - new Date(b.deadline);
+                });
+            }
+            
+            const total = list.length;
+            const completed = list.filter(t => t.completed).length;
+            const active = total - completed;
+
+            // 統計更新
+            document.getElementById(`${category}-total`).textContent = total;
+            document.getElementById(`${category}-active`).textContent = active;
+            document.getElementById(`${category}-completed`).textContent = completed;
+
+            // クリアボタンの表示/非表示
+            const clearBtn = document.getElementById(`${category}-clear-btn`);
+            clearBtn.style.display = completed > 0 ? 'block' : 'none';
+
+            if (sortedList.length === 0) {
+                const emoji = category === 'tasks' ? '🎉' : '🛒';
+                const message = category === 'tasks' ? 'やることないよ！最高！' : '買うものないよ！';
+                listElement.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">${emoji}</div>
+                        <div class="empty-state-text">${message}</div>
+                    </div>
+                `;
+                return;
+            }
+
+            listElement.innerHTML = sortedList.map(task => {
+                const deadlineStatus = task.deadline ? getDeadlineStatus(task.deadline) : '';
+                const deadlineClass = deadlineStatus && deadlineStatus !== 'normal' ? deadlineStatus : '';
+                const deadlineText = task.deadline ? formatDeadline(task.deadline) : '';
+                
+                return `
+                    <li class="task-item ${task.completed ? 'completed' : ''} ${deadlineClass}" data-id="${task.id}">
+                        <input 
+                            type="checkbox" 
+                            class="checkbox" 
+                            ${task.completed ? 'checked' : ''}
+                            onchange="toggleTask(${task.id}, '${category}')"
+                        >
+                        <div class="task-content">
+                            <div class="task-text" ondblclick="editTask(${task.id}, '${category}')">${task.text}</div>
+                            ${deadlineText ? `<div class="task-deadline ${deadlineStatus}">${deadlineText}</div>` : ''}
+                        </div>
+                        <button class="delete-btn" onclick="deleteTask(${task.id}, '${category}')">削除</button>
+                    </li>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
