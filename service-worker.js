@@ -1,6 +1,7 @@
 const CACHE_NAME = 'task-manager-v1';
 const urlsToCache = [
-  '/task_manager.html',
+  '/',
+  '/index.html',
   '/manifest.json'
 ];
 

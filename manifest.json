@@ -2,7 +2,7 @@
   "name": "楽々タスク管理",
   "short_name": "タスク管理",
   "description": "めんどくさがり専用、超シンプルなタスク管理アプリ",
-  "start_url": "/task_manager.html",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#667eea",
   "theme_color": "#667eea",
